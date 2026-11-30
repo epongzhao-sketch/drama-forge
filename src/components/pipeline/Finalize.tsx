@@ -6,7 +6,8 @@ import type { RemapPool, ConceptScriptPack, EvalReport } from "@contracts/pipeli
 import { Button } from "@/components/ui/button";
 import { ErrorBox, Generating } from "@/components/chrome";
 import { EvalReportView } from "@/components/pipeline/EvalReportView";
-import { EpisodeDoc, SceneBlock, BeatMirrorView, isLegacyPack } from "@/components/pipeline/ScriptDoc";
+import { EpisodeDoc, SceneBlock, BeatMirrorView } from "@/components/pipeline/ScriptDoc";
+import { isLegacyPack } from "@/components/pipeline/scriptUtils";
 import { ShieldCheck, Trophy, ListVideo } from "lucide-react";
 
 const FIRST_CARD_EPISODES = 10;
@@ -15,13 +16,13 @@ export function Finalize({
   projectId,
   pool,
   packs,
-  packEval,
+  packEvals,
   onDone,
 }: {
   projectId: number;
   pool: RemapPool | null;
   packs: ConceptScriptPack[];
-  packEval: EvalReport | null;
+  packEvals: { conceptId: string | null; report: EvalReport }[];
   onDone: () => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(pool?.selectedIds[0] ?? null);
@@ -133,6 +134,8 @@ export function Finalize({
 
   const packMap = new Map(packs.map((p) => [p.conceptId, p]));
   const activePack = activeId ? packMap.get(activeId) : undefined;
+  // 判档报告按方案维度取（evaluations 已按 conceptId 分行；历史 NULL 行不匹配任何方案，重新判档即生成新行）
+  const packEval = activeId ? (packEvals.find((e) => e.conceptId === activeId)?.report ?? null) : null;
   const legacy = activePack ? isLegacyPack(activePack) : false;
   const isFinal = (id: string) => pool.finalId === id;
   const cardEps = Math.min(FIRST_CARD_EPISODES, pool.totalEpisodes);

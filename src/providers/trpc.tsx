@@ -5,6 +5,7 @@ import superjson from "superjson";
 import type { AppRouter } from "../../api/router";
 import type { ReactNode } from "react";
 
+// eslint-disable-next-line react-refresh/only-export-components -- tRPC 官方推荐模式：client 与 Provider 同文件共享
 export const trpc = createTRPCReact<AppRouter>();
 
 const queryClient = new QueryClient();

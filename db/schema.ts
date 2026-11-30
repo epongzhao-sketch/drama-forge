@@ -166,10 +166,12 @@ export const evaluations = mysqlTable(
     projectId: bigint("projectId", { mode: "number", unsigned: true }).notNull(),
     scope: varchar("scope", { length: 16 }).notNull(),
     epNo: int("epNo").notNull().default(0),
+    /** 判档对象：换皮方案 id。历史行（按项目存一份的旧模型）为 NULL，重新判档后即按方案分行 */
+    conceptId: varchar("conceptId", { length: 64 }),
     report: json("report").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("evaluations_project_scope_ep").on(t.projectId, t.scope, t.epNo)],
+  (t) => [uniqueIndex("evaluations_project_scope_ep").on(t.projectId, t.scope, t.epNo, t.conceptId)],
 );
 
 export type Project = typeof projects.$inferSelect;

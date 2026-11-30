@@ -242,7 +242,9 @@ export default function Workspace() {
                 projectId={projectId}
                 pool={data.remapPool}
                 packs={data.packs}
-                packEval={data.evaluations.find((e) => e.scope === "pack")?.report ?? null}
+                packEvals={data.evaluations
+                  .filter((e) => e.scope === "pack")
+                  .map((e) => ({ conceptId: e.conceptId, report: e.report }))}
                 onDone={refresh}
               />
             )}

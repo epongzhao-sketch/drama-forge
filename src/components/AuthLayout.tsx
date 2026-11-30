@@ -117,11 +117,10 @@ function AuthLayoutContent({
   const activeMenuItem = menuItems.find(item => item.path === location.pathname);
   const isMobile = useIsMobile();
 
-  useEffect(() => {
-    if (isCollapsed) {
-      setIsResizing(false);
-    }
-  }, [isCollapsed]);
+  // 折叠时强制停止拖拽调宽：render 期间按条件调整状态（React 推荐模式，替代 effect 级联）
+  if (isCollapsed && isResizing) {
+    setIsResizing(false);
+  }
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {

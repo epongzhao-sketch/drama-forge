@@ -1,63 +1,10 @@
-// 剧本渲染与导出的共享组件：中文短剧工作稿格式
+// 剧本渲染的共享组件：中文短剧工作稿格式
 // 场景头「集-场  日/夜  内/外  地点」+ 出场人物；▲ 动作行；台词 角色(情绪): "EN"（中文）；【字幕】【特效】
+// 文本导出/格式工具在 ./scriptUtils.ts（纯函数）
 import { useState } from "react";
 import type { EpisodeScript, ScriptScene, ScriptBeat, BeatMirror } from "@contracts/pipeline";
 import { GitCompareArrows } from "lucide-react";
-
-const CN_NUM = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
-
-/** 1→一，12→十二，21→二十一，60→六十 */
-export function cnNum(n: number): string {
-  if (n <= 10) return CN_NUM[n];
-  if (n < 20) return `十${CN_NUM[n - 10]}`;
-  const tens = Math.floor(n / 10);
-  const ones = n % 10;
-  return `${CN_NUM[tens]}十${ones ? CN_NUM[ones] : ""}`;
-}
-
-export function sceneHeader(epNo: number, sc: ScriptScene): string {
-  return `${epNo}-${sc.sceneNo}  ${sc.timeOfDay}  ${sc.intExt}  ${sc.location}`;
-}
-
-/** 模型有时会把 ▲ / 【】 直接写进文本，渲染与导出前统一剥掉 */
-function cleanAction(zh: string): string {
-  return zh.replace(/^[▲\s]+/, "");
-}
-function cleanNote(zh: string): string {
-  return zh.replace(/^【+/, "").replace(/】+$/, "");
-}
-
-function formatBeat(b: ScriptBeat): string {
-  switch (b.type) {
-    case "dialogue":
-      return b.isVo
-        ? `${b.character ?? "？"} (vo): "${b.en ?? ""}"（${b.zh}）`
-        : `${b.character ?? "？"}${b.mood ? `(${b.mood})` : ""}: "${b.en ?? ""}"（${b.zh}）`;
-    case "caption":
-      return `【字幕: ${b.en ?? ""}】（${b.zh}）`;
-    case "note":
-      return `【${cleanNote(b.zh)}】`;
-    default:
-      return `▲ ${cleanAction(b.zh)}`;
-  }
-}
-
-export function formatScript(s: EpisodeScript): string {
-  const lines: string[] = [];
-  lines.push(`第${cnNum(s.epNo)}集${s.titleZh ? `《${s.titleZh}》` : ""}${s.title ? `（${s.title}）` : ""}`);
-  for (const sc of s.scenes) {
-    lines.push("");
-    lines.push(sceneHeader(s.epNo, sc));
-    if (sc.cast?.length) lines.push(`出场人物: ${sc.cast.join("、")}`);
-    for (const b of sc.beats) lines.push(formatBeat(b));
-  }
-  return lines.join("\n");
-}
-
-/** 是否为旧版格式的剧本包（无方向卡/人物小传/集纲），需要重新产出 */
-export function isLegacyPack(pack: { directionCard?: unknown; characters?: unknown; outline?: unknown }): boolean {
-  return !pack.directionCard || !pack.characters || !pack.outline;
-}
+import { cnNum, sceneHeader, cleanAction, cleanNote } from "./scriptUtils";
 
 function BeatLine({ b }: { b: ScriptBeat }) {
   if (b.type === "dialogue") {

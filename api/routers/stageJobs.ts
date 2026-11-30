@@ -50,8 +50,8 @@ async function ensureProject(userId: number, projectId: number) {
   return p;
 }
 
-/** 完成判定的落库真值 */
-async function dbDone(kind: StageKind, projectId: number, _conceptId?: string): Promise<boolean> {
+/** 完成判定的落库真值（evaluate 按 conceptId 维度判定——多方案项目各判各的） */
+async function dbDone(kind: StageKind, projectId: number, conceptId?: string): Promise<boolean> {
   const db = getDb();
   if (kind === "analysis") {
     const [r] = await db.select().from(analyses).where(eq(analyses.projectId, projectId));
@@ -64,7 +64,14 @@ async function dbDone(kind: StageKind, projectId: number, _conceptId?: string): 
   const [r] = await db
     .select()
     .from(evaluations)
-    .where(and(eq(evaluations.projectId, projectId), eq(evaluations.scope, "pack"), eq(evaluations.epNo, 0)));
+    .where(
+      and(
+        eq(evaluations.projectId, projectId),
+        eq(evaluations.scope, "pack"),
+        eq(evaluations.epNo, 0),
+        eq(evaluations.conceptId, conceptId ?? ""),
+      ),
+    );
   return !!r;
 }
 

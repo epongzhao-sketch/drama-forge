@@ -427,16 +427,12 @@ export const pipelineRouter = createRouter({
     .input(z.object({ title: z.string().min(1).max(255), sourceTitle: z.string().max(255).optional() }))
     .mutation(async ({ ctx, input }) => {
       const db = getDb();
-      await db.insert(projects).values({
+      const result = await db.insert(projects).values({
         userId: ctx.user.id,
         title: input.title,
         sourceTitle: input.sourceTitle ?? null,
       });
-      const [p] = await db.select().from(projects).where(eq(projects.userId, ctx.user.id)).orderBy(asc(projects.id));
-      const all = await db.select().from(projects).where(eq(projects.userId, ctx.user.id));
-      const newest = all.sort((a, b) => b.id - a.id)[0];
-      void p;
-      return { id: newest.id };
+      return { id: Number(result[0].insertId) };
     }),
 
   /** 删除项目（连带所有阶段数据） */
@@ -484,6 +480,7 @@ export const pipelineRouter = createRouter({
         evaluations: evaluationRows.map((r) => ({
           scope: r.scope as EvalReport["scope"],
           epNo: r.epNo,
+          conceptId: r.conceptId ?? null,
           report: r.report as EvalReport,
           createdAt: r.createdAt,
         })),
@@ -1219,18 +1216,20 @@ export const pipelineRouter = createRouter({
           ].join("\n"),
         });
         const report: EvalReport = { ...object, scope: "script" } as EvalReport;
-        const epKey = 0; // 包级报告统一记 epNo=0，conceptId 放 report 外不再细分
-        const [existing] = await db
-          .select()
-          .from(evaluations)
-          .where(and(eq(evaluations.projectId, input.projectId), eq(evaluations.scope, "pack"), eq(evaluations.epNo, epKey)));
+        const epKey = 0; // 包级报告统一记 epNo=0；按 conceptId 分行（多方案项目各存各的判档报告）
+        const whereConcept = and(
+          eq(evaluations.projectId, input.projectId),
+          eq(evaluations.scope, "pack"),
+          eq(evaluations.epNo, epKey),
+          eq(evaluations.conceptId, input.conceptId),
+        );
+        const [existing] = await db.select().from(evaluations).where(whereConcept);
         if (existing) {
-          await db
-            .update(evaluations)
-            .set({ report })
-            .where(and(eq(evaluations.projectId, input.projectId), eq(evaluations.scope, "pack"), eq(evaluations.epNo, epKey)));
+          await db.update(evaluations).set({ report }).where(whereConcept);
         } else {
-          await db.insert(evaluations).values({ projectId: input.projectId, scope: "pack", epNo: epKey, report });
+          await db
+            .insert(evaluations)
+            .values({ projectId: input.projectId, scope: "pack", epNo: epKey, conceptId: input.conceptId, report });
         }
         return report;
       } catch (err) {

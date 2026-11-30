@@ -5,7 +5,8 @@ import { useAiProvider } from "@/hooks/useAiProvider";
 import type { RemapPool, ConceptScriptPack, PromoClip, DirectionCard, CharacterBio } from "@contracts/pipeline";
 import { Button } from "@/components/ui/button";
 import { ErrorBox, Generating } from "@/components/chrome";
-import { EpisodeDoc, SceneBlock, BeatMirrorView, formatScript, isLegacyPack } from "@/components/pipeline/ScriptDoc";
+import { EpisodeDoc, SceneBlock, BeatMirrorView } from "@/components/pipeline/ScriptDoc";
+import { formatPackText, isLegacyPack } from "@/components/pipeline/scriptUtils";
 import { Clapperboard, Copy, Download, Scissors, Check, Lock, Users, ListOrdered } from "lucide-react";
 
 function DirectionCardView({ card }: { card: DirectionCard }) {
@@ -194,85 +195,6 @@ function PromoClipDoc({ clip }: { clip: PromoClip }) {
       </div>
     </div>
   );
-}
-
-function formatDirectionCard(card: DirectionCard): string {
-  const lines = ["一、方向卡"];
-  lines.push(`核心期待：${card.expectation}`);
-  lines.push(`元素：${card.elements.join("、")}`);
-  lines.push(`忍的代价（写死）：${card.enduranceCost}`);
-  if (card.clock) lines.push(`时钟：${card.clock}`);
-  if (card.mastermind) lines.push(`真正的反派：${card.mastermind}`);
-  lines.push(`「不得不破戒」的触发点：${card.breakingPoint}`);
-  lines.push(`强弱格局：${card.powerMap}`);
-  if (card.motifs?.length) lines.push(`母题复合：${card.motifs.join("、")}`);
-  if (card.objectHooks?.length) {
-    for (const o of card.objectHooks) lines.push(`物件钩：${o.name} —— ${o.chain}`);
-  }
-  if (card.colorCode) lines.push(`色彩编码：${card.colorCode}`);
-  return lines.join("\n");
-}
-
-function formatBios(characters: CharacterBio[]): string {
-  const lines = ["二、人物小传"];
-  for (const c of characters) {
-    lines.push("");
-    lines.push(`【${c.name}｜${c.nameZh}】${c.role}${c.age ? `，${c.age}` : ""}`);
-    if (c.realIdentity) lines.push(`真实身份：${c.realIdentity}`);
-    if (c.coverIdentity) lines.push(`表面身份：${c.coverIdentity}`);
-    if (c.captionCard) lines.push(`登场字幕卡：${c.captionCard}`);
-    if (c.backstory) lines.push(`前史：${c.backstory}`);
-    lines.push(`性格：${c.personality}`);
-    if (c.desire) lines.push(`欲望：${c.desire}`);
-    if (c.weakness) lines.push(`弱点：${c.weakness}`);
-    if (c.weapon) lines.push(`武器/筹码：${c.weapon}`);
-    if (c.arc4) lines.push(`四态弧线：起点「${c.arc4.start}」→ 转折「${c.arc4.turn}」→ 高潮「${c.arc4.climax}」→ 终点「${c.arc4.end}」`);
-    else if (c.arc) lines.push(`弧光：${c.arc}`);
-    if (c.powerPosition) lines.push(`强弱定位：${c.powerPosition}`);
-    if (c.villainCheck) lines.push(`反派三查：${c.villainCheck}`);
-  }
-  return lines.join("\n");
-}
-
-function formatOutline(outline: NonNullable<ConceptScriptPack["outline"]>): string {
-  const lines = ["三、全剧集纲"];
-  lines.push(`大期待：${outline.expectation}`);
-  lines.push(`框架：${outline.framework}`);
-  lines.push(`核心梗：${outline.coreGimmick}`);
-  for (const b of outline.beats) {
-    lines.push("");
-    lines.push(`第${b.epNo}集${b.paywall ? "【付费墙】" : ""}`);
-    lines.push(`钩子：${b.hook}`);
-    lines.push(`剧情：${b.plot}`);
-    lines.push(`集尾悬念：${b.cliffhanger}`);
-  }
-  return lines.join("\n");
-}
-
-export function formatPackText(pack: ConceptScriptPack): string {
-  const parts: string[] = [];
-  parts.push(pack.logline);
-  parts.push("");
-  parts.push(formatDirectionCard(pack.directionCard));
-  parts.push("");
-  parts.push(formatBios(pack.characters));
-  if (pack.outline) {
-    parts.push("");
-    parts.push(formatOutline(pack.outline));
-  }
-  parts.push("");
-  parts.push(pack.outline ? "四、连贯剧本" : "三、连贯剧本");
-  parts.push(pack.episodes.map(formatScript).join("\n\n\n"));
-  parts.push("");
-  parts.push(pack.outline ? "五、投流素材（完整单集 · 不连贯）" : "四、投流素材（完整单集 · 不连贯）");
-  for (const c of pack.promoClips) {
-    parts.push("");
-    parts.push(`【投流素材｜${c.promoName}】落在第${c.epNo}集 · ${c.positionHint}`);
-    parts.push(`情境前提：${c.premise}`);
-    parts.push(formatScript(c.episode));
-    parts.push(`【大字幕金句】"${c.hookLine}"（${c.hookLineZh}）`);
-  }
-  return parts.join("\n");
 }
 
 function PackView({ pack }: { pack: ConceptScriptPack }) {

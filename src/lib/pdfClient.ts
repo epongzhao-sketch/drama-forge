@@ -24,10 +24,13 @@ function loadPdfjs(): Promise<Pdfjs> {
   return pdfjsPromise;
 }
 
-async function openDoc(buf: ArrayBuffer): Promise<PDFDocumentProxy> {
+async function openDoc(buf: ArrayBuffer): Promise<{ doc: PDFDocumentProxy; destroy: () => Promise<void> }> {
   const pdfjs = await loadPdfjs();
   try {
-    return await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+    // pdfjs v6：destroy 挂在 loadingTask 上（PDFDocumentProxy 不再自带 destroy）
+    const task = pdfjs.getDocument({ data: new Uint8Array(buf) });
+    const doc = await task.promise;
+    return { doc, destroy: () => task.destroy() };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     throw new Error(`PDF 打开失败（${msg.slice(0, 80)}）—— 文件可能损坏或已加密`);
@@ -36,7 +39,7 @@ async function openDoc(buf: ArrayBuffer): Promise<PDFDocumentProxy> {
 
 /** 抽取文本层：按行重组（pdfjs 的 hasEOL 标记比坐标拼接更可靠） */
 export async function extractPdfText(buf: ArrayBuffer): Promise<string> {
-  const doc = await openDoc(buf);
+  const { doc, destroy } = await openDoc(buf);
   try {
     const pages: string[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
@@ -56,13 +59,13 @@ export async function extractPdfText(buf: ArrayBuffer): Promise<string> {
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   } finally {
-    await doc.destroy();
+    await destroy();
   }
 }
 
 /** 逐页渲染为 PNG base64（无 data: 前缀），供服务端视觉识别 */
 export async function renderPdfPageImages(buf: ArrayBuffer): Promise<string[]> {
-  const doc = await openDoc(buf);
+  const { doc, destroy } = await openDoc(buf);
   try {
     if (doc.numPages > VISION_MAX_PAGES) {
       throw new Error(
@@ -92,6 +95,6 @@ export async function renderPdfPageImages(buf: ArrayBuffer): Promise<string[]> {
     }
     return images;
   } finally {
-    await doc.destroy();
+    await destroy();
   }
 }

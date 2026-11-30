@@ -1,5 +1,7 @@
 # 爆剧复刻舱 · Drama Forge
 
+[![CI](https://github.com/epongzhao-sketch/drama-forge/actions/workflows/ci.yml/badge.svg)](https://github.com/epongzhao-sketch/drama-forge/actions/workflows/ci.yml)
+
 海外 viral 短剧「换皮复刻」全流程工具：上传爆款样本 → AI 拆解 → 换皮方案（锁定核心期待、只换元素外皮）→ 剧本包产出（方向卡 + 人物小传 + 全剧集纲 + 首卡全量连贯剧本 + 投流素材）→ 编审判档定稿 → 定稿后续写至全剧大结局。
 
 > 给接手开发的 AI 编程助手与开发者：动手前先读 **[AGENTS.md](./AGENTS.md)**——架构、数据流、环境变量、维护分工与所有已踩过的坑都在里面。
