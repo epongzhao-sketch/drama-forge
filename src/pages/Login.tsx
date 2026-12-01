@@ -2,22 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Clapperboard } from "lucide-react";
 import { PIPELINE_STAGES } from "@contracts/pipeline";
 
-function getOAuthUrl() {
-  const kimiAuthUrl = import.meta.env.VITE_KIMI_AUTH_URL;
-  const appID = import.meta.env.VITE_APP_ID;
-  const redirectUri = `${window.location.origin}/api/oauth/callback`;
-  const state = btoa(redirectUri);
-
-  const url = new URL(`${kimiAuthUrl}/api/oauth/authorize`);
-  url.searchParams.set("client_id", appID);
-  url.searchParams.set("redirect_uri", redirectUri);
-  url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "profile");
-  url.searchParams.set("state", state);
-
-  return url.toString();
-}
-
 export default function Login() {
   return (
     <div className="flex min-h-dvh items-center justify-center px-4">
@@ -28,7 +12,7 @@ export default function Login() {
             <span className="absolute -top-px -right-px h-1.5 w-1.5 bg-primary" />
           </span>
           <h1 className="mt-5 text-2xl font-bold tracking-tight">爆剧复刻舱</h1>
-          <p className="mono-label mt-1.5">Drama Forge · 爆款复刻流水线</p>
+          <p className="mono-label mt-1.5">DRAMA FORGE · 爆款复刻流水线</p>
           <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
             录入爆款样本，标红高能素材段 —— AI 拆解、换皮复刻，流水线产出中英双语短剧剧本。
           </p>
@@ -42,7 +26,9 @@ export default function Login() {
           <Button
             className="mt-8 h-12 w-full text-base font-medium"
             onClick={() => {
-              window.location.href = getOAuthUrl();
+              // 授权 URL 由服务端 /api/oauth/start 构建（state nonce + 回调校验），
+              // 前端不再拼装 client_id/redirect_uri
+              window.location.href = "/api/oauth/start";
             }}
           >
             使用 Kimi 账号登录

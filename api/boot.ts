@@ -9,8 +9,8 @@ import { env } from "./lib/env";
 import { createOAuthCallbackHandler } from "./kimi/auth";
 import { signSessionToken } from "./kimi/session";
 import { upsertUser } from "./queries/users";
-import { getSessionCookieOptions } from "./lib/cookies";
-import { Paths, Session } from "@contracts/constants";
+import { getSessionCookieOptions, isLocalhost } from "./lib/cookies";
+import { Paths, Session, OAuth } from "@contracts/constants";
 import { log } from "./lib/logger";
 import { handleClientLog } from "./lib/clientlog";
 import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext";
@@ -64,6 +64,25 @@ app.use("*", async (c, next) => {
 // bodyless request (DELETE/PATCH on the app's own REST routes) 500s at dispatch.
 // /api/log keeps its own 64KB caps in lib/clientlog.ts, so it needs no middleware.
 app.use("/api/trpc/*", bodyLimit({ maxSize: 50 * 1024 * 1024 }));
+// OAuth 登录起点：state = 随机 nonce 写短寿命 httpOnly cookie（回调强制比对，防登录 CSRF）；
+// redirect_uri 按请求来源派生，授权 URL 服务端构建（前端不再拼装 client_id）。
+app.get("/api/oauth/start", (c) => {
+  const state = crypto.randomUUID();
+  setCookie(c, OAuth.stateCookieName, state, {
+    ...getSessionCookieOptions(c.req.raw.headers),
+    maxAge: OAuth.stateMaxAgeS,
+  });
+  const proto =
+    c.req.header("x-forwarded-proto") ?? (isLocalhost(c.req.raw.headers) ? "http" : "https");
+  const redirectUri = `${proto}://${c.req.header("host")}${Paths.oauthCallback}`;
+  const url = new URL(`${env.kimiAuthUrl}/api/oauth/authorize`);
+  url.searchParams.set("client_id", env.appId);
+  url.searchParams.set("redirect_uri", redirectUri);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "profile");
+  url.searchParams.set("state", state);
+  return c.redirect(url.toString(), 302);
+});
 app.get(Paths.oauthCallback, createOAuthCallbackHandler());
 // 本地开发绕过 OAuth：OAuth 应用的白名单通常只登记了线上域名，localhost 回调
 // 会在换 token 时被判 Invalid redirect_uri。开发态用 OWNER_UNION_ID 直接签发

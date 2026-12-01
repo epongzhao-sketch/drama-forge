@@ -1,10 +1,10 @@
 import type { Context } from "hono";
-import { setCookie } from "hono/cookie";
+import { setCookie, getCookie } from "hono/cookie";
 import * as jose from "jose";
 import * as cookie from "cookie";
 import { env } from "../lib/env";
-import { getSessionCookieOptions } from "../lib/cookies";
-import { Session } from "@contracts/constants";
+import { getSessionCookieOptions, isLocalhost } from "../lib/cookies";
+import { Session, OAuth, Paths } from "@contracts/constants";
 import { Errors } from "@contracts/errors";
 import { signSessionToken, verifySessionToken } from "./session";
 import { users as kimiUsers } from "./platform";
@@ -98,7 +98,20 @@ export function createOAuthCallbackHandler() {
     }
 
     try {
-      const redirectUri = atob(state).trim();
+      // state 必须等于登录起点写入的 nonce cookie（防登录 CSRF）；一次性，比对后即清。
+      // redirect_uri 按请求来源派生（OAuth 应用白名单登记的域名才走得到这里）。
+      const cookieState = getCookie(c, OAuth.stateCookieName);
+      if (!cookieState || state !== cookieState) {
+        console.warn("[OAuth] state 校验失败（cookie 缺失或不匹配）");
+        return c.json({ error: "OAuth state check failed, please re-login" }, 400);
+      }
+      setCookie(c, OAuth.stateCookieName, "", {
+        ...getSessionCookieOptions(c.req.raw.headers),
+        maxAge: 0,
+      });
+      const proto =
+        c.req.header("x-forwarded-proto") ?? (isLocalhost(c.req.raw.headers) ? "http" : "https");
+      const redirectUri = `${proto}://${c.req.header("host")}${Paths.oauthCallback}`;
       const tokenResp = await exchangeAuthCode(code, redirectUri);
       const { userId } = await verifyAccessToken(tokenResp.access_token);
       // 白名单闸门：拿到 unionId 先判再放行，不放行就不为用户建档、不消耗后续调用

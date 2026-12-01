@@ -35,6 +35,8 @@ cp .env.example .env   # 填 Kimi OAuth / DATABASE_URL / AI 网关凭证（见 A
 npm run dev            # 前后端同端口 3000；localhost 免 OAuth 登录入口 /api/dev-login
 ```
 
+> Kimi OAuth 应用在 [Kimi 开放平台](https://platform.moonshot.cn) 注册：创建应用 → 回调白名单登记 `<你的域名>/api/oauth/callback` → 获得 `APP_ID` / `APP_SECRET`。
+
 常用命令：`npm run check`（全量类型检查）、`npm run build` + `npm start`（生产）、`npm run healthcheck`（站点体检，需先在本地 .env 配 `SITE_URL`）。
 
 ## 自托管部署（Docker）
@@ -90,6 +92,6 @@ Custom script packages, methodology training, or ad-creative diagnosis for your 
 
 **Stack**: React 19 + TypeScript + Vite + Tailwind/shadcn/ui · Hono + tRPC 11 · Drizzle ORM + MySQL 8 · Kimi OAuth 2.0
 
-**Quick start**: `npm install && cp .env.example .env`, fill in your credentials, then `npm run dev` (localhost gets an OAuth-free login at `/api/dev-login`). Self-host with `docker compose run --rm migrate && docker compose up -d --build`. See [AGENTS.md](./AGENTS.md) for architecture, data flow, and ops notes.
+**Quick start**: `npm install && cp .env.example .env`, fill in your credentials (register an OAuth app on the Kimi open platform and whitelist `<your-domain>/api/oauth/callback` to get `APP_ID`/`APP_SECRET`), then `npm run dev` (localhost gets an OAuth-free login at `/api/dev-login`). Self-host with `docker compose run --rm migrate && docker compose up -d --build`. See [AGENTS.md](./AGENTS.md) for architecture, data flow, and ops notes.
 
 **License**: [Apache-2.0](./LICENSE)

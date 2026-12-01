@@ -17,7 +17,7 @@
 - **后端**：Hono + tRPC 11（`api/`），入口 `api/boot.ts`
 - **数据库**：MySQL 8（线上是 TiDB），Drizzle ORM（`db/schema.ts`）
 - **AI**：OpenAI 兼容网关走 `@ai-sdk/openai-compatible`（`api/ai/provider.ts`，多服务商见 `AI_PROVIDERS`）；扫描件视觉转写走 Anthropic 兼容协议（`api/ai/vision.ts`）
-- **登录**：Kimi 开放平台 OAuth 2.0 + JWT 会话（`api/kimi/`、`api/queries/users.ts`）；白名单闸门 `api/lib/access.ts`
+- **登录**：Kimi 开放平台 OAuth 2.0 + JWT 会话（`api/kimi/`、`api/queries/users.ts`）；白名单闸门 `api/lib/access.ts`；登录起点 `/api/oauth/start`（state nonce cookie 校验，勿回退到前端拼装授权 URL）
 - **共享类型**：`contracts/pipeline.ts`——前后端唯一的类型事实来源
 
 ### 目录速查
@@ -49,7 +49,7 @@ src/pages/Workspace.tsx   工作区主页面
 
 ## 环境变量
 
-`.env`（勿提交公开仓库）：`APP_ID/APP_SECRET`（OAuth 应用）、`VITE_KIMI_AUTH_URL/VITE_APP_ID/KIMI_AUTH_URL/KIMI_OPEN_URL`（Kimi 登录服务）、`DATABASE_URL`、`KIMI_AGENTGW_BASE_URL/KIMI_AGENTGW_API_KEY`（默认 AI 服务商）、`AI_PROVIDERS`（多服务商 JSON，配置后顶栏可切换）、`OWNER_UNION_ID`（首个登录者为 admin）、`ALLOWED_UNION_IDS`/`SITE_URL`（访问控制与体检，见下）。
+`.env`（勿提交公开仓库）：`APP_ID/APP_SECRET`（OAuth 应用）、`KIMI_AUTH_URL/KIMI_OPEN_URL`（Kimi 登录服务；VITE_ 前缀变量已废弃，授权 URL 由服务端构建）、`DATABASE_URL`、`KIMI_AGENTGW_BASE_URL/KIMI_AGENTGW_API_KEY`（默认 AI 服务商）、`AI_PROVIDERS`（多服务商 JSON，配置后顶栏可切换）、`OWNER_UNION_ID`（首个登录者为 admin）、`ALLOWED_UNION_IDS`/`SITE_URL`（访问控制与体检，见下）。
 
 **访问控制**（`api/lib/access.ts` 的 `isLoginAllowed`，OAuth 回调签发 session 时校验一次、`authenticateRequest` 每次请求再校验一次，改配置即时生效）：
 
