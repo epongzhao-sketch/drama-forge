@@ -18,4 +18,4 @@ export const appRouter = createRouter({
 
 export type AppRouter = typeof appRouter;
 
-// 部署标记: v39-multi-provider-1240（多服务商 + 全集续写；替代丢失的 f346392/1223）
+// 部署标记: v39-multi-provider-1242（跳过 1241——线上在跑版本占用了该值，避免指纹翻转不可见）

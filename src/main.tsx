@@ -6,7 +6,7 @@ import './index.css'
 import { TRPCProvider } from "@/providers/trpc"
 import App from './App.tsx'
 
-console.info("[drama-forge] build v39-multi-provider-1240");
+console.info("[drama-forge] build v39-multi-provider-1242");
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
